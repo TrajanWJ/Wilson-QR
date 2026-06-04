@@ -12,6 +12,8 @@
   --color-accent-hover: var(--brand-accent-hover, #874f2c);
   --color-secondary: var(--brand-secondary, #bca28a);
 
+  --color-header: var(--brand-header-bg, #2b2b2b);
+  --color-header-fg: var(--brand-header-fg, #ece9e7);
   --color-strong: var(--brand-strong, #2b2b2b);
   --color-on-strong: var(--brand-on-strong, #ece9e7);
   --color-strong-hover: var(--brand-strong-hover, #000000);

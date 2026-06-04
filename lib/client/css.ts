@@ -12,6 +12,8 @@ export function brandVarMap(cfg: ClientConfig): Record<string, string> {
     "--brand-accent": p.accent,
     "--brand-accent-hover": p.accentHover ?? p.accent,
     "--brand-secondary": p.secondary,
+    "--brand-header-bg": n.headerBg,
+    "--brand-header-fg": n.headerFg,
     "--brand-strong": n.strong,
     "--brand-on-strong": n.onStrong,
     "--brand-strong-hover": n.strongHover,

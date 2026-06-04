@@ -68,7 +68,11 @@ export default function QrGenerator() {
       { id: "accent", label: "Accent", value: cfg.palette.accent as string },
       { id: "secondary", label: "Secondary", value: cfg.palette.secondary as string },
       ...(cfg.palette.extras ?? []).map((e) => ({ ...e, value: e.value as string })),
-      { id: "white", label: "White", value: "#FFFFFF" },
+      // Offer white only when the brand ink isn't already a light color
+      // (avoids a redundant near-white swatch on dark themes).
+      ...(isDark(cfg.palette.ink)
+        ? [{ id: "white", label: "White", value: "#FFFFFF" }]
+        : []),
     ];
     const seen = new Set<string>();
     return raw.filter((c) => {

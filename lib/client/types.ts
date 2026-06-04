@@ -24,11 +24,15 @@ export interface BrandPalette {
  * (e.g. LetMeScale) can invert them. Wilson's values reproduce the original look.
  */
 export interface BrandNeutrals {
-  /** High-contrast band/button surface (Wilson: charcoal; header, active chip, 2nd button). */
+  /** Top app-bar background (Wilson: charcoal; LetMeScale: near-seamless black). */
+  headerBg: Hex;
+  /** Text/foreground on the header (Wilson: linen). */
+  headerFg: Hex;
+  /** Elevated surface: active chip + secondary button (kept distinct from `chip`). */
   strong: Hex;
   /** Text/foreground on `strong` (Wilson: linen). */
   onStrong: Hex;
-  /** Hover state for `strong` surfaces (Wilson: #000000). */
+  /** Hover state for `strong` surfaces. */
   strongHover: Hex;
   card: Hex; // panel + input background (Wilson: #FFFFFF)
   subtle: Hex; // preview backdrop / soft panel (Wilson: #FAF9F8)

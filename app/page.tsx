@@ -13,7 +13,7 @@ export default async function Home({
 
   return (
     <main className="min-h-screen">
-      <header className="border-b border-line bg-strong text-on-strong">
+      <header className="border-b border-line bg-header text-header-fg">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-6 py-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -23,7 +23,7 @@ export default async function Home({
           />
           <div className="leading-tight">
             <p className="brand-overline text-secondary">{cfg.brandName}</p>
-            <h1 className="font-serif text-xl text-on-strong">{cfg.studioTitle}</h1>
+            <h1 className="font-serif text-xl text-header-fg">{cfg.studioTitle}</h1>
           </div>
         </div>
       </header>

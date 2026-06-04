@@ -2,5 +2,5 @@
   <!-- Wordmark for dark backgrounds. Placeholder: recreate in General Sans. -->
   <text x="305" y="84" text-anchor="middle"
         font-family="'Helvetica Neue', Arial, sans-serif" font-weight="700"
-        font-size="80" letter-spacing="-3" fill="#FFFFFF">LetMeScale<tspan fill="#991B1B">.</tspan></text>
+        font-size="80" letter-spacing="-3" fill="#FFFFFF">LetMeScale<tspan fill="#CB2026">.</tspan></text>
 </svg>

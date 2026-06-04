@@ -25,6 +25,8 @@ export const wilson: ClientConfig = {
     ],
   },
   neutrals: {
+    headerBg: "#2B2B2B",
+    headerFg: "#ECE9E7",
     strong: "#2B2B2B",
     onStrong: "#ECE9E7",
     strongHover: "#000000",
