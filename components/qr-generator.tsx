@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useClientConfig } from "@/lib/client/context";
 import type { CardBackground } from "@/lib/client/types";
 import {
@@ -14,6 +15,8 @@ import {
   VCardInput,
   WifiInput,
 } from "@/lib/encode";
+import { decodePreset, encodePreset } from "@/lib/preset/codec";
+import { PRESET_VERSION, type Preset } from "@/lib/preset/schema";
 
 // qr-code-styling touches `window`, so it is imported lazily on the client.
 type QRInstance = {
@@ -76,51 +79,80 @@ export default function QrGenerator() {
     });
   }, [cfg]);
 
-  const [mode, setMode] = useState<ContentMode>(cfg.enabledModes[0] ?? "url");
+  // A shared preset (?p=) seeds the initial UI state, falling back to the
+  // client's defaults. Decoded once on mount.
+  const sp = useSearchParams();
+  const pathname = usePathname();
+  const presetParam = sp.get("p");
+  const initial = useMemo(() => decodePreset(presetParam), [presetParam]);
+  const ip = initial.ok ? initial.preset : null;
+  const validCardBg = (id?: string) =>
+    id && cfg.cardBackgrounds.some((c) => c.id === id)
+      ? id
+      : cfg.cardBackgrounds[0]?.id ?? "linen";
+
+  const [mode, setMode] = useState<ContentMode>(
+    ip && cfg.enabledModes.includes(ip.mode)
+      ? ip.mode
+      : cfg.enabledModes[0] ?? "url",
+  );
 
   const [urlInput, setUrlInput] = useState<UrlInput>({
-    url: cfg.content.primaryUrl,
+    url: ip?.content.url ?? cfg.content.primaryUrl,
   });
-  const [wifiInput, setWifiInput] = useState<WifiInput>({
-    ssid: "",
-    password: "",
-    encryption: "WPA",
-    hidden: false,
+  const [wifiInput, setWifiInput] = useState<WifiInput>(
+    ip?.content.wifi ?? {
+      ssid: "",
+      password: "",
+      encryption: "WPA",
+      hidden: false,
+    },
+  );
+  const [vcardInput, setVcardInput] = useState<VCardInput>(
+    ip?.content.vcard ?? {
+      firstName: "",
+      lastName: "",
+      org: cfg.content.orgName,
+      title: "",
+      phone: "",
+      email: "",
+      url: cfg.content.primaryUrl,
+    },
+  );
+  const [rawInput, setRawInput] = useState<RawInput>({
+    data: ip?.content.raw ?? "",
   });
-  const [vcardInput, setVcardInput] = useState<VCardInput>({
-    firstName: "",
-    lastName: "",
-    org: cfg.content.orgName,
-    title: "",
-    phone: "",
-    email: "",
-    url: cfg.content.primaryUrl,
-  });
-  const [rawInput, setRawInput] = useState<RawInput>({ data: "" });
 
   // Style
-  const [dotColor, setDotColor] = useState<string>(d.dotColor);
-  const [eyeColor, setEyeColor] = useState<string>(d.eyeColor);
-  const [bgColor, setBgColor] = useState<string>(d.bgColor);
-  const [transparentBg, setTransparentBg] = useState(false);
-  const [dotStyle, setDotStyle] =
-    useState<(typeof DOT_STYLES)[number]["id"]>(d.dotStyle);
-  const [cornerStyle, setCornerStyle] =
-    useState<(typeof CORNER_STYLES)[number]["id"]>(d.cornerStyle);
+  const [dotColor, setDotColor] = useState<string>(ip?.style.dotColor ?? d.dotColor);
+  const [eyeColor, setEyeColor] = useState<string>(ip?.style.eyeColor ?? d.eyeColor);
+  const [bgColor, setBgColor] = useState<string>(ip?.style.bgColor ?? d.bgColor);
+  const [transparentBg, setTransparentBg] = useState(
+    ip?.style.transparentBg ?? false,
+  );
+  const [dotStyle, setDotStyle] = useState<(typeof DOT_STYLES)[number]["id"]>(
+    ip?.style.dotStyle ?? d.dotStyle,
+  );
+  const [cornerStyle, setCornerStyle] = useState<
+    (typeof CORNER_STYLES)[number]["id"]
+  >(ip?.style.cornerStyle ?? d.cornerStyle);
 
   // Center logo
-  const [logoEnabled, setLogoEnabled] = useState(d.logoEnabled);
-  const [logoTint, setLogoTint] = useState<string>(d.logoTint);
-  const [logoSize, setLogoSize] = useState(d.logoSize);
+  const [logoEnabled, setLogoEnabled] = useState(ip?.logo.enabled ?? d.logoEnabled);
+  const [logoTint, setLogoTint] = useState<string>(ip?.logo.tint ?? d.logoTint);
+  const [logoSize, setLogoSize] = useState(ip?.logo.size ?? d.logoSize);
   const [logoDataUrl, setLogoDataUrl] = useState<string | undefined>(undefined);
 
   // Branded card
-  const [cardEnabled, setCardEnabled] = useState(false);
-  const [cardBgId, setCardBgId] = useState<string>(
-    cfg.cardBackgrounds[0]?.id ?? "linen",
+  const [cardEnabled, setCardEnabled] = useState(ip?.card.enabled ?? false);
+  const [cardBgId, setCardBgId] = useState<string>(validCardBg(ip?.card.bgId));
+  const [cardWordmark, setCardWordmark] = useState(ip?.card.wordmark ?? true);
+  const [cardCaption, setCardCaption] = useState(
+    ip?.card.caption ?? cfg.content.cardCaption,
   );
-  const [cardWordmark, setCardWordmark] = useState(true);
-  const [cardCaption, setCardCaption] = useState(cfg.content.cardCaption);
+
+  // Share-preset UI state
+  const [copied, setCopied] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const cardCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -337,6 +369,43 @@ export default function QrGenerator() {
     }, "image/png");
   };
 
+  const sharePreset = async () => {
+    const preset: Preset = {
+      v: PRESET_VERSION,
+      clientId: cfg.id,
+      mode,
+      content: {
+        url: urlInput.url || undefined,
+        wifi: wifiInput.ssid ? wifiInput : undefined,
+        vcard:
+          vcardInput.firstName ||
+          vcardInput.lastName ||
+          vcardInput.phone ||
+          vcardInput.email
+            ? vcardInput
+            : undefined,
+        raw: rawInput.data || undefined,
+      },
+      style: { dotColor, eyeColor, bgColor, transparentBg, dotStyle, cornerStyle },
+      logo: { enabled: logoEnabled, tint: logoTint, size: logoSize },
+      card: {
+        enabled: cardEnabled,
+        bgId: cardBgId,
+        wordmark: cardWordmark,
+        caption: cardCaption,
+      },
+    };
+    const origin = typeof window !== "undefined" ? window.location.origin : "";
+    const link = `${origin}${pathname}?c=${cfg.id}&p=${encodePreset(preset)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      // clipboard unavailable (non-secure context) — still flag as done
+    }
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2200);
+  };
+
   const hasData = data.trim().length > 0;
   const f = cfg.features;
 
@@ -344,6 +413,20 @@ export default function QrGenerator() {
     <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 lg:grid-cols-[1fr_minmax(360px,440px)]">
       {/* ---- Controls ---- */}
       <section className="space-y-8">
+        {initial.ok && (
+          <div className="flex items-center justify-between gap-3 rounded-xl bg-chip px-4 py-3 text-sm text-ink ring-1 ring-line-soft">
+            <span>
+              Shared preset applied
+              {initial.preset.meta?.name ? ` · ${initial.preset.meta.name}` : ""}.
+            </span>
+            <a
+              href={pathname}
+              className="shrink-0 font-semibold text-accent hover:underline"
+            >
+              Reset
+            </a>
+          </div>
+        )}
         <div>
           <p className="brand-overline">Content</p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -776,6 +859,23 @@ export default function QrGenerator() {
               Enable the branded card frame to download a card with the wordmark.
             </p>
           )}
+
+          <div className="mt-5 border-t border-line-soft pt-5">
+            <button
+              onClick={sharePreset}
+              className={`w-full rounded-lg px-4 py-2.5 text-sm font-semibold ring-1 transition ${
+                copied
+                  ? "bg-accent text-white ring-accent"
+                  : "text-ink ring-line hover:ring-accent"
+              }`}
+            >
+              {copied ? "Share link copied ✓" : "Copy share link"}
+            </button>
+            <p className="mt-2 text-center text-xs text-muted">
+              Sends this exact setup — brand, style &amp; content — to whoever
+              opens the link.
+            </p>
+          </div>
         </div>
       </aside>
     </div>

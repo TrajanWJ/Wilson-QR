@@ -1,8 +1,15 @@
 import QrGenerator from "@/components/qr-generator";
-import { resolveClientConfig } from "@/lib/client";
+import { getClientConfig, resolveClientConfig } from "@/lib/client";
 
-export default function Home() {
-  const cfg = resolveClientConfig();
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ c?: string }>;
+}) {
+  // ?c= can switch the brand chrome to match a shared link; otherwise the
+  // per-deploy default (NEXT_PUBLIC_CLIENT_ID / host) applies.
+  const { c } = await searchParams;
+  const cfg = getClientConfig(c) ?? resolveClientConfig();
 
   return (
     <main className="min-h-screen">

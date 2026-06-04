@@ -49,3 +49,16 @@ export function fontsFor(cfg: ClientConfig) {
     bodyVar: cfg.fonts.sans.cssVar,
   };
 }
+
+/**
+ * Every registered font's variable class, applied to <html> so that switching
+ * the active brand at runtime (?c=) can point --font-heading/--font-body at any
+ * client's font without that font being unloaded.
+ */
+export function allFontVarsClassName(): string {
+  const all = [
+    ...Object.values(HEADING),
+    ...Object.values(BODY),
+  ];
+  return Array.from(new Set(all.map((f) => f.variable))).join(" ");
+}
