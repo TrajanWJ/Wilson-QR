@@ -44,9 +44,12 @@ export const letmescale: ClientConfig = {
     sans: { family: "Outfit", cssVar: "--font-outfit" },
   },
   logos: {
-    iconMask: "/clients/letmescale/mark-mask.svg",
-    iconColor: "/clients/letmescale/mark.svg",
-    iconLight: "/clients/letmescale/mark.svg",
+    // Real "lms." mark — black keyed to transparent from the supplied logo
+    // (white "lms" + red period + red underline). Used as-is for "Original" and
+    // header; the same file tints to a solid color via the canvas mask path.
+    iconMask: "/clients/letmescale/lms-mark.png",
+    iconColor: "/clients/letmescale/lms-mark.png",
+    iconLight: "/clients/letmescale/lms-mark.png",
     wordmarkOnLight: "/clients/letmescale/wordmark-light.svg",
     wordmarkOnDark: "/clients/letmescale/wordmark-dark.svg",
     wordmarkCropTop: 0, // wordmark assets are text-only
@@ -60,8 +63,8 @@ export const letmescale: ClientConfig = {
     dotStyle: "square", // terminal-precise, not playful
     cornerStyle: "square",
     logoEnabled: true,
-    logoTint: "original", // white bars + red peak mark
-    logoSize: 0.24,
+    logoTint: "original", // real "lms." mark — white + red, as supplied
+    logoSize: 0.3, // mark is wide/short, so a larger width reads well
   },
   cardBackgrounds: [
     { id: "void", label: "Void", value: "#000000", fg: "#FFFFFF" },
