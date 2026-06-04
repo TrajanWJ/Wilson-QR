@@ -44,10 +44,18 @@ const SWATCHES: { label: string; value: string }[] = [
   { label: "Forest", value: BRAND.forest },
 ];
 
-const CENTER_LOGOS = [
-  { id: "iconCharcoal", label: "Charcoal", src: LOGOS.iconCharcoal },
-  { id: "iconColor", label: "Original", src: LOGOS.iconColor },
-  { id: "iconLinen", label: "Linen", src: LOGOS.iconLinen },
+// The phoenix mark is tinted on the fly so it can take any brand color —
+// logo-icon-charcoal is the cleanest silhouette and is used as the tint mask.
+const LOGO_MASK = LOGOS.iconCharcoal;
+const LOGO_COLORS = [
+  { id: "charcoal", label: "Charcoal", value: BRAND.charcoal },
+  { id: "rust", label: "Rust", value: BRAND.rust },
+  { id: "gold", label: "Gold", value: "#B08D57" },
+  { id: "taupe", label: "Taupe", value: BRAND.taupe },
+  { id: "navy", label: "Navy", value: BRAND.navy },
+  { id: "ruby", label: "Ruby", value: BRAND.ruby },
+  { id: "forest", label: "Forest", value: BRAND.forest },
+  { id: "white", label: "White", value: "#FFFFFF" },
 ] as const;
 
 const CARD_BACKGROUNDS = [
@@ -57,6 +65,11 @@ const CARD_BACKGROUNDS = [
 ] as const;
 
 const CORE_SIZE = 1000; // internal render resolution; preview is scaled with CSS
+
+// The wordmark lockup is phoenix (top ~58%) + text (bottom). Crop from here down
+// to show the "WILSON PREMIER PROPERTIES" text only, since the phoenix is already
+// embedded in the QR center. Measured from the asset's alpha bands.
+const WORDMARK_CROP_TOP = 0.72;
 
 export default function QrGenerator() {
   const [mode, setMode] = useState<ContentMode>("url");
@@ -95,9 +108,9 @@ export default function QrGenerator() {
 
   // Center logo
   const [logoEnabled, setLogoEnabled] = useState(true);
-  const [logoKey, setLogoKey] =
-    useState<(typeof CENTER_LOGOS)[number]["id"]>("iconCharcoal");
+  const [logoTint, setLogoTint] = useState<string>("charcoal"); // color id or "original"
   const [logoSize, setLogoSize] = useState(0.26);
+  const [logoDataUrl, setLogoDataUrl] = useState<string | undefined>(undefined);
 
   // Branded card
   const [cardEnabled, setCardEnabled] = useState(false);
@@ -128,7 +141,6 @@ export default function QrGenerator() {
   }, [mode, urlInput, wifiInput, vcardInput, rawInput]);
 
   const effectiveBg = transparentBg ? "rgba(0,0,0,0)" : bgColor;
-  const logoSrc = CENTER_LOGOS.find((l) => l.id === logoKey)?.src;
 
   const options = useMemo(
     () => ({
@@ -142,7 +154,7 @@ export default function QrGenerator() {
       cornersSquareOptions: { color: eyeColor, type: cornerStyle },
       cornersDotOptions: { color: eyeColor, type: "dot" as const },
       backgroundOptions: { color: effectiveBg },
-      image: logoEnabled && logoSrc ? logoSrc : undefined,
+      image: logoEnabled ? logoDataUrl : undefined,
       imageOptions: {
         crossOrigin: "anonymous",
         margin: 6,
@@ -158,10 +170,32 @@ export default function QrGenerator() {
       dotStyle,
       cornerStyle,
       logoEnabled,
-      logoSrc,
+      logoDataUrl,
       logoSize,
     ],
   );
+
+  // Tint the phoenix mark to the chosen brand color (canvas mask), or use the
+  // original full-color icon. Recomputes whenever the colour or toggle changes.
+  useEffect(() => {
+    let cancelled = false;
+    if (!logoEnabled) {
+      setLogoDataUrl(undefined);
+      return;
+    }
+    if (logoTint === "original") {
+      setLogoDataUrl(LOGOS.iconColor);
+      return;
+    }
+    const color =
+      LOGO_COLORS.find((c) => c.id === logoTint)?.value ?? BRAND.charcoal;
+    tintImage(LOGO_MASK, color).then((url) => {
+      if (!cancelled) setLogoDataUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [logoEnabled, logoTint]);
 
   // Load the library once.
   useEffect(() => {
@@ -203,16 +237,21 @@ export default function QrGenerator() {
     const pad = Math.round(CORE_SIZE * 0.09);
     const captionText = cardCaption.trim();
     const captionH = captionText ? Math.round(CORE_SIZE * 0.07) : 0;
+    // The lockup PNG is phoenix-on-top + wordmark-text-below. Since the phoenix
+    // already sits in the QR center, crop to the text band only (WORDMARK_CROP_TOP
+    // downward, measured from the asset's alpha bands).
+    const wmW = Math.round(CORE_SIZE * 0.5);
     let wordmarkImg: HTMLImageElement | null = null;
+    let wmDrawH = 0;
     let wordmarkH = 0;
     if (cardWordmark) {
       const wmSrc =
         card.id === "charcoal" ? LOGOS.lockupLinen : LOGOS.lockupCharcoal;
       wordmarkImg = await loadImage(wmSrc);
-      const wmW = Math.round(CORE_SIZE * 0.42);
-      wordmarkH =
-        Math.round((wmW * wordmarkImg.height) / wordmarkImg.width) +
-        Math.round(CORE_SIZE * 0.04);
+      const cropTop = Math.round(wordmarkImg.height * WORDMARK_CROP_TOP);
+      const cropH = wordmarkImg.height - cropTop;
+      wmDrawH = Math.round((wmW * cropH) / wordmarkImg.width);
+      wordmarkH = wmDrawH + Math.round(CORE_SIZE * 0.05);
     }
 
     const w = CORE_SIZE + pad * 2;
@@ -236,14 +275,18 @@ export default function QrGenerator() {
       cursorY += captionH;
     }
     if (wordmarkImg) {
-      const wmW = Math.round(CORE_SIZE * 0.42);
-      const wmH = Math.round((wmW * wordmarkImg.height) / wordmarkImg.width);
+      const cropTop = Math.round(wordmarkImg.height * WORDMARK_CROP_TOP);
+      const cropH = wordmarkImg.height - cropTop;
       ctx.drawImage(
         wordmarkImg,
+        0,
+        cropTop,
+        wordmarkImg.width,
+        cropH,
         (w - wmW) / 2,
-        cursorY + Math.round(CORE_SIZE * 0.02),
+        cursorY + Math.round(CORE_SIZE * 0.025),
         wmW,
-        wmH,
+        wmDrawH,
       );
     }
   }, [cardBgId, cardWordmark, cardCaption]);
@@ -561,21 +604,33 @@ export default function QrGenerator() {
           </label>
           {logoEnabled && (
             <>
-              <div className="flex flex-wrap gap-2">
-                {CENTER_LOGOS.map((l) => (
+              <div>
+                <label className="field-label">Mark color</label>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  {LOGO_COLORS.map((c) => (
+                    <button
+                      key={c.id}
+                      aria-label={c.label}
+                      title={c.label}
+                      onClick={() => setLogoTint(c.id)}
+                      className={`h-8 w-8 rounded-full ring-2 transition ${
+                        logoTint === c.id
+                          ? "ring-charcoal ring-offset-1 ring-offset-white"
+                          : "ring-[#e0dad3] hover:ring-rust"
+                      }`}
+                      style={{ background: c.value }}
+                    />
+                  ))}
                   <Chip
-                    key={l.id}
-                    active={logoKey === l.id}
-                    onClick={() => setLogoKey(l.id)}
+                    active={logoTint === "original"}
+                    onClick={() => setLogoTint("original")}
                   >
-                    {l.label}
+                    Original
                   </Chip>
-                ))}
+                </div>
               </div>
               <div>
-                <label className="field-label">
-                  Logo size · {Math.round(logoSize * 100)}%
-                </label>
+                <label className="field-label">Mark size</label>
                 <input
                   type="range"
                   min={0.12}
@@ -585,10 +640,10 @@ export default function QrGenerator() {
                   onChange={(e) => setLogoSize(parseFloat(e.target.value))}
                   className="w-full accent-[#9d5f36]"
                 />
-                <p className="mt-1 text-xs text-[#8a847e]">
-                  Codes use maximum error correction, so the logo stays scannable
-                  up to ~35%.
-                </p>
+                <div className="mt-1 flex justify-between text-[10px] font-medium uppercase tracking-[0.18em] text-[#a39d97]">
+                  <span>Subtle</span>
+                  <span>Prominent</span>
+                </div>
               </div>
             </>
           )}
@@ -622,7 +677,7 @@ export default function QrGenerator() {
                   checked={cardWordmark}
                   onChange={(e) => setCardWordmark(e.target.checked)}
                 />
-                Include full wordmark lockup
+                Include wordmark text
               </label>
               <div>
                 <label className="field-label">Caption (optional)</label>
@@ -808,6 +863,27 @@ function blobToImage(blob: Blob): Promise<HTMLImageElement> {
     };
     img.src = url;
   });
+}
+
+// Recolor a transparent-background mark to a solid brand color, preserving its
+// silhouette (and anti-aliased edges) via the source-in composite mode.
+const tintCache = new Map<string, string>();
+async function tintImage(src: string, color: string): Promise<string> {
+  const key = `${src}|${color}`;
+  const cached = tintCache.get(key);
+  if (cached) return cached;
+  const img = await loadImage(src);
+  const canvas = document.createElement("canvas");
+  canvas.width = img.naturalWidth;
+  canvas.height = img.naturalHeight;
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(img, 0, 0);
+  ctx.globalCompositeOperation = "source-in";
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const url = canvas.toDataURL("image/png");
+  tintCache.set(key, url);
+  return url;
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
