@@ -73,7 +73,7 @@ export const letmescale: ClientConfig = {
     { id: "white", label: "White", value: "#FFFFFF", fg: "#0A0A0A" },
   ],
   content: {
-    primaryUrl: "letmescale.com",
+    primaryUrl: "instagram.com/letmescale",
     orgName: "LetMeScale",
     cardCaption: "Access is by appointment.",
     filePrefix: "letmescale",
