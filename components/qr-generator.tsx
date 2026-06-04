@@ -53,15 +53,24 @@ export default function QrGenerator() {
   const d = cfg.qrDefaults;
 
   // Swatches & logo colors derived from the active brand palette.
-  const swatches = useMemo(
-    () => [
-      { label: "Accent", value: cfg.palette.accent },
-      { label: "Ink", value: cfg.palette.ink },
-      { label: "Secondary", value: cfg.palette.secondary },
-      ...(cfg.palette.extras ?? []).map((e) => ({ label: e.label, value: e.value })),
-    ],
-    [cfg],
-  );
+  const swatches = useMemo(() => {
+    const raw = [
+      { label: "Accent", value: cfg.palette.accent as string },
+      { label: "Ink", value: cfg.palette.ink as string },
+      { label: "Secondary", value: cfg.palette.secondary as string },
+      ...(cfg.palette.extras ?? []).map((e) => ({
+        label: e.label,
+        value: e.value as string,
+      })),
+    ];
+    const seen = new Set<string>();
+    return raw.filter((s) => {
+      const k = s.value.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [cfg]);
   const logoColors = useMemo(() => {
     const raw = [
       { id: "ink", label: "Ink", value: cfg.palette.ink as string },

@@ -21,9 +21,14 @@ export const letmescale: ClientConfig = {
   palette: {
     surface: "#000000", // void black page (matches the logo background)
     ink: "#FAFAFA", // primary text — soft white (logo white is #FCFCFC)
-    accent: "#CB2026", // THE logo red (sampled from the lms. mark)
+    accent: "#CB2026", // logo red — bright sample (default)
     accentHover: "#A81A1F", // a step darker for hover/press
     secondary: "#7C7C7C", // muted graphite for overlines / neutral swatch
+    extras: [
+      // Both measured logo reds offered as swatches (accent above is #CB2026).
+      { id: "red-exact", label: "Logo red (exact)", value: "#C6211D" },
+      { id: "red-bright", label: "Logo red (bright)", value: "#CB2026" },
+    ],
   },
   neutrals: {
     headerBg: "#0A0A0A", // near-seamless void header (border provides the edge)
