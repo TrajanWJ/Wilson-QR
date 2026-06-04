@@ -18,10 +18,12 @@ function brandVars(cfg: ReturnType<typeof resolveClientConfig>, headingVar: stri
   return `:root{
     --brand-surface:${p.surface};
     --brand-ink:${p.ink};
-    --brand-ink-hover:${p.inkHover ?? p.ink};
     --brand-accent:${p.accent};
     --brand-accent-hover:${p.accentHover ?? p.accent};
     --brand-secondary:${p.secondary};
+    --brand-strong:${n.strong};
+    --brand-on-strong:${n.onStrong};
+    --brand-strong-hover:${n.strongHover};
     --brand-card:${n.card};
     --brand-subtle:${n.subtle};
     --brand-chip:${n.chip};

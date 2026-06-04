@@ -1,7 +1,8 @@
 // next/font/google requires static, top-level calls, so every font any client
 // might use is registered here and selected by family name. Adding a client font
 // = add one entry to the matching map.
-import { Playfair_Display, Work_Sans } from "next/font/google";
+import { Outfit, Playfair_Display, Work_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import type { ClientConfig } from "./types";
 
 const playfair = Playfair_Display({
@@ -14,12 +15,25 @@ const workSans = Work_Sans({
   variable: "--font-work-sans",
   display: "swap",
 });
+const outfit = Outfit({
+  subsets: ["latin"],
+  variable: "--font-outfit",
+  display: "swap",
+});
+// LetMeScale display face — self-hosted variable font (not on Google Fonts).
+const generalSans = localFont({
+  src: "../../app/fonts/GeneralSans-Variable.woff2",
+  variable: "--font-general-sans",
+  display: "swap",
+});
 
 const HEADING: Record<string, { variable: string }> = {
   "Playfair Display": playfair,
+  "General Sans": generalSans,
 };
 const BODY: Record<string, { variable: string }> = {
   "Work Sans": workSans,
+  Outfit: outfit,
 };
 
 /**

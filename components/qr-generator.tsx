@@ -59,16 +59,22 @@ export default function QrGenerator() {
     ],
     [cfg],
   );
-  const logoColors = useMemo(
-    () => [
-      { id: "ink", label: "Ink", value: cfg.palette.ink },
-      { id: "accent", label: "Accent", value: cfg.palette.accent },
-      { id: "secondary", label: "Secondary", value: cfg.palette.secondary },
-      ...(cfg.palette.extras ?? []),
-      { id: "white", label: "White", value: "#FFFFFF" as const },
-    ],
-    [cfg],
-  );
+  const logoColors = useMemo(() => {
+    const raw = [
+      { id: "ink", label: "Ink", value: cfg.palette.ink as string },
+      { id: "accent", label: "Accent", value: cfg.palette.accent as string },
+      { id: "secondary", label: "Secondary", value: cfg.palette.secondary as string },
+      ...(cfg.palette.extras ?? []).map((e) => ({ ...e, value: e.value as string })),
+      { id: "white", label: "White", value: "#FFFFFF" },
+    ];
+    const seen = new Set<string>();
+    return raw.filter((c) => {
+      const k = c.value.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [cfg]);
 
   const [mode, setMode] = useState<ContentMode>(cfg.enabledModes[0] ?? "url");
 
@@ -544,7 +550,9 @@ export default function QrGenerator() {
                 disabled={transparentBg}
                 onChange={(e) => setBgColor(e.target.value)}
               />
-              {[cfg.palette.surface, "#FFFFFF", cfg.palette.ink].map((c) => (
+              {Array.from(
+                new Set([cfg.palette.surface, "#FFFFFF", cfg.palette.ink]),
+              ).map((c) => (
                 <button
                   key={c}
                   aria-label={`background ${c}`}
@@ -748,7 +756,7 @@ export default function QrGenerator() {
               <button
                 onClick={downloadSvg}
                 disabled={!hasData}
-                className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-surface transition hover:bg-ink-hover disabled:opacity-40"
+                className="rounded-lg bg-strong px-4 py-2.5 text-sm font-semibold text-on-strong transition hover:bg-strong-hover disabled:opacity-40"
               >
                 Download SVG
               </button>
@@ -790,7 +798,7 @@ function Chip({
       onClick={onClick}
       className={`rounded-lg px-3 py-1.5 text-sm transition ${
         active
-          ? "bg-ink text-surface"
+          ? "bg-strong text-on-strong"
           : "bg-chip text-ink ring-1 ring-line-soft hover:ring-accent"
       }`}
     >
@@ -816,7 +824,7 @@ function Toggle({
       }`}
     >
       <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-card shadow transition ${
+        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
           checked ? "left-[22px]" : "left-0.5"
         }`}
       />

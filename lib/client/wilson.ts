@@ -14,7 +14,6 @@ export const wilson: ClientConfig = {
   palette: {
     surface: "#ECE9E7",
     ink: "#2B2B2B",
-    inkHover: "#000000",
     accent: "#9D5F36",
     accentHover: "#874F2C",
     secondary: "#BCA28A",
@@ -26,6 +25,9 @@ export const wilson: ClientConfig = {
     ],
   },
   neutrals: {
+    strong: "#2B2B2B",
+    onStrong: "#ECE9E7",
+    strongHover: "#000000",
     card: "#FFFFFF",
     subtle: "#FAF9F8",
     chip: "#F3F0ED",

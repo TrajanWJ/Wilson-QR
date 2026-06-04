@@ -7,10 +7,8 @@ export type Hex = `#${string}`;
 export interface BrandPalette {
   /** Page background / light surface (Wilson: linen #ECE9E7). */
   surface: Hex;
-  /** Primary text / dark surfaces (Wilson: charcoal #2B2B2B). */
+  /** Primary text / foreground on surface (Wilson: charcoal #2B2B2B; dark themes: white). */
   ink: Hex;
-  /** Darker ink for hover on ink buttons (Wilson: #000000). */
-  inkHover?: Hex;
   /** Primary accent / CTAs / hover (Wilson: rust #9D5F36). */
   accent: Hex;
   /** Darker accent for hover (Wilson: #874F2C). */
@@ -26,6 +24,12 @@ export interface BrandPalette {
  * (e.g. LetMeScale) can invert them. Wilson's values reproduce the original look.
  */
 export interface BrandNeutrals {
+  /** High-contrast band/button surface (Wilson: charcoal; header, active chip, 2nd button). */
+  strong: Hex;
+  /** Text/foreground on `strong` (Wilson: linen). */
+  onStrong: Hex;
+  /** Hover state for `strong` surfaces (Wilson: #000000). */
+  strongHover: Hex;
   card: Hex; // panel + input background (Wilson: #FFFFFF)
   subtle: Hex; // preview backdrop / soft panel (Wilson: #FAF9F8)
   chip: Hex; // inactive chip background (Wilson: #F3F0ED)

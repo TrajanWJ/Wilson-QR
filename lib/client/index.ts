@@ -1,10 +1,12 @@
 import type { ClientConfig } from "./types";
 import { wilson } from "./wilson";
+import { letmescale } from "./letmescale";
 
 // Register every client here. The active one is chosen per-deploy via
 // NEXT_PUBLIC_CLIENT_ID, with an optional host fallback for future multi-tenant.
 const REGISTRY: Record<string, ClientConfig> = {
   wilson,
+  letmescale,
 };
 
 export function listClients(): ClientConfig[] {

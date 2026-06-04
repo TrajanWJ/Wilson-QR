@@ -8,10 +8,13 @@
 @theme {
   --color-surface: var(--brand-surface, #ece9e7);
   --color-ink: var(--brand-ink, #2b2b2b);
-  --color-ink-hover: var(--brand-ink-hover, #000000);
   --color-accent: var(--brand-accent, #9d5f36);
   --color-accent-hover: var(--brand-accent-hover, #874f2c);
   --color-secondary: var(--brand-secondary, #bca28a);
+
+  --color-strong: var(--brand-strong, #2b2b2b);
+  --color-on-strong: var(--brand-on-strong, #ece9e7);
+  --color-strong-hover: var(--brand-strong-hover, #000000);
 
   --color-card: var(--brand-card, #ffffff);
   --color-subtle: var(--brand-subtle, #faf9f8);
