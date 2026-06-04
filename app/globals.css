@@ -1,21 +1,34 @@
 @import "tailwindcss";
 
+/*
+ * Semantic color + font tokens. These resolve to per-client CSS variables that
+ * app/layout.tsx injects at runtime from the active ClientConfig. The fallbacks
+ * are Wilson's values, so the design is unchanged if no vars are injected.
+ */
 @theme {
-  --color-linen: #ece9e7;
-  --color-taupe: #bca28a;
-  --color-rust: #9d5f36;
-  --color-charcoal: #2b2b2b;
-  --color-ruby: #ad1d23;
-  --color-navy: #202b54;
-  --color-forest: #337d58;
+  --color-surface: var(--brand-surface, #ece9e7);
+  --color-ink: var(--brand-ink, #2b2b2b);
+  --color-ink-hover: var(--brand-ink-hover, #000000);
+  --color-accent: var(--brand-accent, #9d5f36);
+  --color-accent-hover: var(--brand-accent-hover, #874f2c);
+  --color-secondary: var(--brand-secondary, #bca28a);
 
-  --font-serif: var(--font-playfair), Georgia, "Times New Roman", serif;
-  --font-sans: var(--font-work-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-card: var(--brand-card, #ffffff);
+  --color-subtle: var(--brand-subtle, #faf9f8);
+  --color-chip: var(--brand-chip, #f3f0ed);
+  --color-line: var(--brand-line, #d8d2cc);
+  --color-line-soft: var(--brand-line-soft, #e3ded8);
+  --color-muted: var(--brand-muted, #8a847e);
+  --color-muted-soft: var(--brand-muted-soft, #a39d97);
+  --color-muted-strong: var(--brand-muted-strong, #6b6661);
+
+  --font-serif: var(--font-heading), Georgia, "Times New Roman", serif;
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --background: #ece9e7;
-  --foreground: #2b2b2b;
+  --background: var(--color-surface);
+  --foreground: var(--color-ink);
 }
 
 html,
@@ -33,14 +46,14 @@ h4 {
   font-family: var(--font-serif);
 }
 
-/* Section overline label, matching the main site's brand-overline. */
+/* Section overline label. */
 .brand-overline {
   font-family: var(--font-sans);
   text-transform: uppercase;
   letter-spacing: 0.22em;
   font-size: 0.7rem;
   font-weight: 600;
-  color: #9d5f36;
+  color: var(--color-accent);
 }
 
 /* Field shells */
@@ -50,25 +63,25 @@ h4 {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #6b6661;
+  color: var(--color-muted-strong);
   margin-bottom: 0.4rem;
 }
 
 .field-input {
   width: 100%;
-  border: 1px solid #d8d2cc;
-  background: #fff;
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
   border-radius: 0.5rem;
   padding: 0.65rem 0.85rem;
   font-size: 0.95rem;
-  color: #2b2b2b;
+  color: var(--color-ink);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .field-input:focus {
   outline: none;
-  border-color: #9d5f36;
-  box-shadow: 0 0 0 3px rgba(157, 95, 54, 0.15);
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 15%, transparent);
 }
 
 /* Checkerboard backdrop so a transparent QR background reads clearly. */

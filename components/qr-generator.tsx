@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BRAND, LOGOS } from "@/lib/brand";
+import { useClientConfig } from "@/lib/client/context";
+import type { CardBackground } from "@/lib/client/types";
 import {
   ContentMode,
   encodeRaw,
@@ -35,47 +36,44 @@ const CORNER_STYLES = [
   { id: "square", label: "Square" },
 ] as const;
 
-const SWATCHES: { label: string; value: string }[] = [
-  { label: "Rust", value: BRAND.rust },
-  { label: "Charcoal", value: BRAND.charcoal },
-  { label: "Taupe", value: BRAND.taupe },
-  { label: "Ruby", value: BRAND.ruby },
-  { label: "Navy", value: BRAND.navy },
-  { label: "Forest", value: BRAND.forest },
-];
-
-// The phoenix mark is tinted on the fly so it can take any brand color —
-// logo-icon-charcoal is the cleanest silhouette and is used as the tint mask.
-const LOGO_MASK = LOGOS.iconCharcoal;
-const LOGO_COLORS = [
-  { id: "charcoal", label: "Charcoal", value: BRAND.charcoal },
-  { id: "rust", label: "Rust", value: BRAND.rust },
-  { id: "gold", label: "Gold", value: "#B08D57" },
-  { id: "taupe", label: "Taupe", value: BRAND.taupe },
-  { id: "navy", label: "Navy", value: BRAND.navy },
-  { id: "ruby", label: "Ruby", value: BRAND.ruby },
-  { id: "forest", label: "Forest", value: BRAND.forest },
-  { id: "white", label: "White", value: "#FFFFFF" },
-] as const;
-
-const CARD_BACKGROUNDS = [
-  { id: "linen", label: "Linen", value: BRAND.linen, fg: BRAND.charcoal },
-  { id: "white", label: "White", value: "#FFFFFF", fg: BRAND.charcoal },
-  { id: "charcoal", label: "Charcoal", value: BRAND.charcoal, fg: BRAND.linen },
-] as const;
+const MODE_LABELS: Record<ContentMode, string> = {
+  url: "Link / URL",
+  wifi: "WiFi",
+  vcard: "Contact",
+  raw: "Data (advanced)",
+};
 
 const CORE_SIZE = 1000; // internal render resolution; preview is scaled with CSS
 
-// The wordmark lockup is phoenix (top ~58%) + text (bottom). Crop from here down
-// to show the "WILSON PREMIER PROPERTIES" text only, since the phoenix is already
-// embedded in the QR center. Measured from the asset's alpha bands.
-const WORDMARK_CROP_TOP = 0.72;
-
 export default function QrGenerator() {
-  const [mode, setMode] = useState<ContentMode>("url");
+  const cfg = useClientConfig();
+  const d = cfg.qrDefaults;
+
+  // Swatches & logo colors derived from the active brand palette.
+  const swatches = useMemo(
+    () => [
+      { label: "Accent", value: cfg.palette.accent },
+      { label: "Ink", value: cfg.palette.ink },
+      { label: "Secondary", value: cfg.palette.secondary },
+      ...(cfg.palette.extras ?? []).map((e) => ({ label: e.label, value: e.value })),
+    ],
+    [cfg],
+  );
+  const logoColors = useMemo(
+    () => [
+      { id: "ink", label: "Ink", value: cfg.palette.ink },
+      { id: "accent", label: "Accent", value: cfg.palette.accent },
+      { id: "secondary", label: "Secondary", value: cfg.palette.secondary },
+      ...(cfg.palette.extras ?? []),
+      { id: "white", label: "White", value: "#FFFFFF" as const },
+    ],
+    [cfg],
+  );
+
+  const [mode, setMode] = useState<ContentMode>(cfg.enabledModes[0] ?? "url");
 
   const [urlInput, setUrlInput] = useState<UrlInput>({
-    url: "wilson-premier.com",
+    url: cfg.content.primaryUrl,
   });
   const [wifiInput, setWifiInput] = useState<WifiInput>({
     ssid: "",
@@ -86,38 +84,37 @@ export default function QrGenerator() {
   const [vcardInput, setVcardInput] = useState<VCardInput>({
     firstName: "",
     lastName: "",
-    org: "Wilson Premier Properties",
+    org: cfg.content.orgName,
     title: "",
     phone: "",
     email: "",
-    url: "wilson-premier.com",
+    url: cfg.content.primaryUrl,
   });
   const [rawInput, setRawInput] = useState<RawInput>({ data: "" });
 
   // Style
-  const [dotColor, setDotColor] = useState<string>(BRAND.rust);
-  const [eyeColor, setEyeColor] = useState<string>(BRAND.charcoal);
-  const [bgColor, setBgColor] = useState("#FFFFFF");
+  const [dotColor, setDotColor] = useState<string>(d.dotColor);
+  const [eyeColor, setEyeColor] = useState<string>(d.eyeColor);
+  const [bgColor, setBgColor] = useState<string>(d.bgColor);
   const [transparentBg, setTransparentBg] = useState(false);
-  const [dotStyle, setDotStyle] = useState<(typeof DOT_STYLES)[number]["id"]>(
-    "rounded",
-  );
-  const [cornerStyle, setCornerStyle] = useState<
-    (typeof CORNER_STYLES)[number]["id"]
-  >("extra-rounded");
+  const [dotStyle, setDotStyle] =
+    useState<(typeof DOT_STYLES)[number]["id"]>(d.dotStyle);
+  const [cornerStyle, setCornerStyle] =
+    useState<(typeof CORNER_STYLES)[number]["id"]>(d.cornerStyle);
 
   // Center logo
-  const [logoEnabled, setLogoEnabled] = useState(true);
-  const [logoTint, setLogoTint] = useState<string>("charcoal"); // color id or "original"
-  const [logoSize, setLogoSize] = useState(0.26);
+  const [logoEnabled, setLogoEnabled] = useState(d.logoEnabled);
+  const [logoTint, setLogoTint] = useState<string>(d.logoTint);
+  const [logoSize, setLogoSize] = useState(d.logoSize);
   const [logoDataUrl, setLogoDataUrl] = useState<string | undefined>(undefined);
 
   // Branded card
   const [cardEnabled, setCardEnabled] = useState(false);
-  const [cardBgId, setCardBgId] =
-    useState<(typeof CARD_BACKGROUNDS)[number]["id"]>("linen");
+  const [cardBgId, setCardBgId] = useState<string>(
+    cfg.cardBackgrounds[0]?.id ?? "linen",
+  );
   const [cardWordmark, setCardWordmark] = useState(true);
-  const [cardCaption, setCardCaption] = useState("Scan to explore");
+  const [cardCaption, setCardCaption] = useState(cfg.content.cardCaption);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const cardCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -175,7 +172,7 @@ export default function QrGenerator() {
     ],
   );
 
-  // Tint the phoenix mark to the chosen brand color (canvas mask), or use the
+  // Tint the center mark to the chosen brand color (canvas mask), or use the
   // original full-color icon. Recomputes whenever the colour or toggle changes.
   useEffect(() => {
     let cancelled = false;
@@ -184,18 +181,18 @@ export default function QrGenerator() {
       return;
     }
     if (logoTint === "original") {
-      setLogoDataUrl(LOGOS.iconColor);
+      setLogoDataUrl(cfg.logos.iconColor);
       return;
     }
     const color =
-      LOGO_COLORS.find((c) => c.id === logoTint)?.value ?? BRAND.charcoal;
-    tintImage(LOGO_MASK, color).then((url) => {
+      logoColors.find((c) => c.id === logoTint)?.value ?? cfg.palette.ink;
+    tintImage(cfg.logos.iconMask, color).then((url) => {
       if (!cancelled) setLogoDataUrl(url);
     });
     return () => {
       cancelled = true;
     };
-  }, [logoEnabled, logoTint]);
+  }, [logoEnabled, logoTint, cfg, logoColors]);
 
   // Load the library once.
   useEffect(() => {
@@ -233,22 +230,24 @@ export default function QrGenerator() {
     if (!blob) return;
     const qrImg = await blobToImage(blob);
 
-    const card = CARD_BACKGROUNDS.find((c) => c.id === cardBgId)!;
+    const card: CardBackground =
+      cfg.cardBackgrounds.find((c) => c.id === cardBgId) ??
+      cfg.cardBackgrounds[0];
     const pad = Math.round(CORE_SIZE * 0.09);
     const captionText = cardCaption.trim();
     const captionH = captionText ? Math.round(CORE_SIZE * 0.07) : 0;
-    // The lockup PNG is phoenix-on-top + wordmark-text-below. Since the phoenix
-    // already sits in the QR center, crop to the text band only (WORDMARK_CROP_TOP
-    // downward, measured from the asset's alpha bands).
+    // The lockup may be mark-on-top + text-below; crop from wordmarkCropTop down
+    // so only the text band renders (the mark is already in the QR center).
     const wmW = Math.round(CORE_SIZE * 0.5);
     let wordmarkImg: HTMLImageElement | null = null;
     let wmDrawH = 0;
     let wordmarkH = 0;
     if (cardWordmark) {
-      const wmSrc =
-        card.id === "charcoal" ? LOGOS.lockupLinen : LOGOS.lockupCharcoal;
+      const wmSrc = isDark(card.value)
+        ? cfg.logos.wordmarkOnDark
+        : cfg.logos.wordmarkOnLight;
       wordmarkImg = await loadImage(wmSrc);
-      const cropTop = Math.round(wordmarkImg.height * WORDMARK_CROP_TOP);
+      const cropTop = Math.round(wordmarkImg.height * cfg.logos.wordmarkCropTop);
       const cropH = wordmarkImg.height - cropTop;
       wmDrawH = Math.round((wmW * cropH) / wordmarkImg.width);
       wordmarkH = wmDrawH + Math.round(CORE_SIZE * 0.05);
@@ -275,7 +274,7 @@ export default function QrGenerator() {
       cursorY += captionH;
     }
     if (wordmarkImg) {
-      const cropTop = Math.round(wordmarkImg.height * WORDMARK_CROP_TOP);
+      const cropTop = Math.round(wordmarkImg.height * cfg.logos.wordmarkCropTop);
       const cropH = wordmarkImg.height - cropTop;
       ctx.drawImage(
         wordmarkImg,
@@ -289,7 +288,7 @@ export default function QrGenerator() {
         wmDrawH,
       );
     }
-  }, [cardBgId, cardWordmark, cardCaption]);
+  }, [cardBgId, cardWordmark, cardCaption, cfg]);
 
   useEffect(() => {
     if (cardEnabled) {
@@ -310,8 +309,8 @@ export default function QrGenerator() {
                 `${vcardInput.firstName}-${vcardInput.lastName}` || "contact",
               )
             : "qr";
-    return `wilson-premier-${slug || "qr"}`;
-  }, [mode, urlInput, wifiInput, vcardInput]);
+    return `${cfg.content.filePrefix}-${slug || "qr"}`;
+  }, [mode, urlInput, wifiInput, vcardInput, cfg]);
 
   const downloadPng = () =>
     instanceRef.current?.download({ name: fileBase, extension: "png" });
@@ -333,6 +332,7 @@ export default function QrGenerator() {
   };
 
   const hasData = data.trim().length > 0;
+  const f = cfg.features;
 
   return (
     <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 lg:grid-cols-[1fr_minmax(360px,440px)]">
@@ -341,41 +341,34 @@ export default function QrGenerator() {
         <div>
           <p className="brand-overline">Content</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {(
-              [
-                { id: "url", label: "Link / URL" },
-                { id: "wifi", label: "WiFi" },
-                { id: "vcard", label: "Contact" },
-                { id: "raw", label: "Data (advanced)" },
-              ] as { id: ContentMode; label: string }[]
-            ).map((m) => (
+            {cfg.enabledModes.map((m) => (
               <button
-                key={m.id}
-                onClick={() => setMode(m.id)}
+                key={m}
+                onClick={() => setMode(m)}
                 className={`rounded-full px-4 py-2 text-sm font-medium transition ${
-                  mode === m.id
-                    ? "bg-rust text-white shadow-sm"
-                    : "bg-white text-charcoal ring-1 ring-[#d8d2cc] hover:ring-rust"
+                  mode === m
+                    ? "bg-accent text-white shadow-sm"
+                    : "bg-card text-ink ring-1 ring-line hover:ring-accent"
                 }`}
               >
-                {m.label}
+                {MODE_LABELS[m]}
               </button>
             ))}
           </div>
         </div>
 
         {/* mode-specific inputs */}
-        <div className="rounded-2xl bg-white p-5 ring-1 ring-[#e3ded8]">
+        <div className="rounded-2xl bg-card p-5 ring-1 ring-line-soft">
           {mode === "url" && (
             <div>
               <label className="field-label">Destination URL</label>
               <input
                 className="field-input"
-                placeholder="wilson-premier.com/properties/lakeview"
+                placeholder={`${cfg.content.primaryUrl}/...`}
                 value={urlInput.url}
                 onChange={(e) => setUrlInput({ url: e.target.value })}
               />
-              <p className="mt-2 text-xs text-[#8a847e]">
+              <p className="mt-2 text-xs text-muted">
                 https:// is added automatically. mailto:, tel:, sms: also work.
               </p>
             </div>
@@ -423,7 +416,7 @@ export default function QrGenerator() {
                   </select>
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-sm text-charcoal">
+              <label className="flex items-center gap-2 text-sm text-ink">
                 <input
                   type="checkbox"
                   checked={wifiInput.hidden}
@@ -528,20 +521,30 @@ export default function QrGenerator() {
         <div className="space-y-5">
           <p className="brand-overline">Style</p>
 
-          <ColorRow label="Dots" value={dotColor} onChange={setDotColor} />
-          <ColorRow label="Corner eyes" value={eyeColor} onChange={setEyeColor} />
+          <ColorRow
+            label="Dots"
+            value={dotColor}
+            onChange={setDotColor}
+            swatches={swatches}
+          />
+          <ColorRow
+            label="Corner eyes"
+            value={eyeColor}
+            onChange={setEyeColor}
+            swatches={swatches}
+          />
 
           <div>
             <label className="field-label">Background</label>
             <div className="flex items-center gap-3">
               <input
                 type="color"
-                className="h-9 w-12 cursor-pointer rounded border border-[#d8d2cc] bg-white"
+                className="h-9 w-12 cursor-pointer rounded border border-line bg-card"
                 value={bgColor}
                 disabled={transparentBg}
                 onChange={(e) => setBgColor(e.target.value)}
               />
-              {[BRAND.linen, "#FFFFFF", BRAND.charcoal].map((c) => (
+              {[cfg.palette.surface, "#FFFFFF", cfg.palette.ink].map((c) => (
                 <button
                   key={c}
                   aria-label={`background ${c}`}
@@ -549,18 +552,20 @@ export default function QrGenerator() {
                     setTransparentBg(false);
                     setBgColor(c);
                   }}
-                  className="h-7 w-7 rounded-full ring-1 ring-[#d8d2cc]"
+                  className="h-7 w-7 rounded-full ring-1 ring-line"
                   style={{ background: c }}
                 />
               ))}
-              <label className="ml-1 flex items-center gap-2 text-sm text-charcoal">
-                <input
-                  type="checkbox"
-                  checked={transparentBg}
-                  onChange={(e) => setTransparentBg(e.target.checked)}
-                />
-                Transparent
-              </label>
+              {f.transparentBg && (
+                <label className="ml-1 flex items-center gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    checked={transparentBg}
+                    onChange={(e) => setTransparentBg(e.target.checked)}
+                  />
+                  Transparent
+                </label>
+              )}
             </div>
           </div>
 
@@ -597,38 +602,40 @@ export default function QrGenerator() {
         </div>
 
         {/* center logo */}
-        <div className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-[#e3ded8]">
+        <div className="space-y-4 rounded-2xl bg-card p-5 ring-1 ring-line-soft">
           <label className="flex items-center justify-between">
             <span className="brand-overline">Center logo</span>
             <Toggle checked={logoEnabled} onChange={setLogoEnabled} />
           </label>
           {logoEnabled && (
             <>
-              <div>
-                <label className="field-label">Mark color</label>
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {LOGO_COLORS.map((c) => (
-                    <button
-                      key={c.id}
-                      aria-label={c.label}
-                      title={c.label}
-                      onClick={() => setLogoTint(c.id)}
-                      className={`h-8 w-8 rounded-full ring-2 transition ${
-                        logoTint === c.id
-                          ? "ring-charcoal ring-offset-1 ring-offset-white"
-                          : "ring-[#e0dad3] hover:ring-rust"
-                      }`}
-                      style={{ background: c.value }}
-                    />
-                  ))}
-                  <Chip
-                    active={logoTint === "original"}
-                    onClick={() => setLogoTint("original")}
-                  >
-                    Original
-                  </Chip>
+              {f.logoTinting && (
+                <div>
+                  <label className="field-label">Mark color</label>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {logoColors.map((c) => (
+                      <button
+                        key={c.id}
+                        aria-label={c.label}
+                        title={c.label}
+                        onClick={() => setLogoTint(c.id)}
+                        className={`h-8 w-8 rounded-full ring-2 transition ${
+                          logoTint === c.id
+                            ? "ring-ink ring-offset-1 ring-offset-card"
+                            : "ring-line-soft hover:ring-accent"
+                        }`}
+                        style={{ background: c.value }}
+                      />
+                    ))}
+                    <Chip
+                      active={logoTint === "original"}
+                      onClick={() => setLogoTint("original")}
+                    >
+                      Original
+                    </Chip>
+                  </div>
                 </div>
-              </div>
+              )}
               <div>
                 <label className="field-label">Mark size</label>
                 <input
@@ -638,9 +645,9 @@ export default function QrGenerator() {
                   step={0.01}
                   value={logoSize}
                   onChange={(e) => setLogoSize(parseFloat(e.target.value))}
-                  className="w-full accent-[#9d5f36]"
+                  className="w-full accent-[var(--color-accent)]"
                 />
-                <div className="mt-1 flex justify-between text-[10px] font-medium uppercase tracking-[0.18em] text-[#a39d97]">
+                <div className="mt-1 flex justify-between text-[10px] font-medium uppercase tracking-[0.18em] text-muted-soft">
                   <span>Subtle</span>
                   <span>Prominent</span>
                 </div>
@@ -650,57 +657,59 @@ export default function QrGenerator() {
         </div>
 
         {/* branded card */}
-        <div className="space-y-4 rounded-2xl bg-white p-5 ring-1 ring-[#e3ded8]">
-          <label className="flex items-center justify-between">
-            <span className="brand-overline">Branded card frame</span>
-            <Toggle checked={cardEnabled} onChange={setCardEnabled} />
-          </label>
-          {cardEnabled && (
-            <>
-              <div>
-                <label className="field-label">Background</label>
-                <div className="flex flex-wrap gap-2">
-                  {CARD_BACKGROUNDS.map((c) => (
-                    <Chip
-                      key={c.id}
-                      active={cardBgId === c.id}
-                      onClick={() => setCardBgId(c.id)}
-                    >
-                      {c.label}
-                    </Chip>
-                  ))}
+        {f.brandedCard && (
+          <div className="space-y-4 rounded-2xl bg-card p-5 ring-1 ring-line-soft">
+            <label className="flex items-center justify-between">
+              <span className="brand-overline">Branded card frame</span>
+              <Toggle checked={cardEnabled} onChange={setCardEnabled} />
+            </label>
+            {cardEnabled && (
+              <>
+                <div>
+                  <label className="field-label">Background</label>
+                  <div className="flex flex-wrap gap-2">
+                    {cfg.cardBackgrounds.map((c) => (
+                      <Chip
+                        key={c.id}
+                        active={cardBgId === c.id}
+                        onClick={() => setCardBgId(c.id)}
+                      >
+                        {c.label}
+                      </Chip>
+                    ))}
+                  </div>
                 </div>
-              </div>
-              <label className="flex items-center gap-2 text-sm text-charcoal">
-                <input
-                  type="checkbox"
-                  checked={cardWordmark}
-                  onChange={(e) => setCardWordmark(e.target.checked)}
-                />
-                Include wordmark text
-              </label>
-              <div>
-                <label className="field-label">Caption (optional)</label>
-                <input
-                  className="field-input"
-                  value={cardCaption}
-                  onChange={(e) => setCardCaption(e.target.value)}
-                  placeholder="Scan to explore"
-                />
-              </div>
-            </>
-          )}
-        </div>
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input
+                    type="checkbox"
+                    checked={cardWordmark}
+                    onChange={(e) => setCardWordmark(e.target.checked)}
+                  />
+                  Include wordmark text
+                </label>
+                <div>
+                  <label className="field-label">Caption (optional)</label>
+                  <input
+                    className="field-input"
+                    value={cardCaption}
+                    onChange={(e) => setCardCaption(e.target.value)}
+                    placeholder={cfg.content.cardCaption}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </section>
 
       {/* ---- Preview ---- */}
       <aside className="lg:sticky lg:top-8 lg:self-start">
-        <div className="rounded-2xl bg-white p-6 ring-1 ring-[#e3ded8]">
+        <div className="rounded-2xl bg-card p-6 ring-1 ring-line-soft">
           <p className="brand-overline mb-4">Preview</p>
 
           <div
             className={`flex items-center justify-center overflow-hidden rounded-xl p-4 ${
-              !cardEnabled && transparentBg ? "checkerboard" : "bg-[#faf9f8]"
+              !cardEnabled && transparentBg ? "checkerboard" : "bg-subtle"
             }`}
           >
             {/* core QR (shown when card frame is off) */}
@@ -729,27 +738,33 @@ export default function QrGenerator() {
             <button
               onClick={downloadPng}
               disabled={!hasData}
-              className="rounded-lg bg-rust px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#874f2c] disabled:opacity-40"
+              className={`rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-accent-hover disabled:opacity-40 ${
+                f.svgExport ? "" : "col-span-2"
+              }`}
             >
               Download PNG
             </button>
-            <button
-              onClick={downloadSvg}
-              disabled={!hasData}
-              className="rounded-lg bg-charcoal px-4 py-2.5 text-sm font-semibold text-linen transition hover:bg-black disabled:opacity-40"
-            >
-              Download SVG
-            </button>
-            <button
-              onClick={downloadCard}
-              disabled={!hasData || !cardEnabled}
-              className="col-span-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-charcoal ring-1 ring-rust transition hover:bg-rust hover:text-white disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-charcoal"
-            >
-              Download branded card (PNG)
-            </button>
+            {f.svgExport && (
+              <button
+                onClick={downloadSvg}
+                disabled={!hasData}
+                className="rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-surface transition hover:bg-ink-hover disabled:opacity-40"
+              >
+                Download SVG
+              </button>
+            )}
+            {f.brandedCard && (
+              <button
+                onClick={downloadCard}
+                disabled={!hasData || !cardEnabled}
+                className="col-span-2 rounded-lg px-4 py-2.5 text-sm font-semibold text-ink ring-1 ring-accent transition hover:bg-accent hover:text-white disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-ink"
+              >
+                Download branded card (PNG)
+              </button>
+            )}
           </div>
-          {!cardEnabled && (
-            <p className="mt-2 text-center text-xs text-[#8a847e]">
+          {f.brandedCard && !cardEnabled && (
+            <p className="mt-2 text-center text-xs text-muted">
               Enable the branded card frame to download a card with the wordmark.
             </p>
           )}
@@ -775,8 +790,8 @@ function Chip({
       onClick={onClick}
       className={`rounded-lg px-3 py-1.5 text-sm transition ${
         active
-          ? "bg-charcoal text-linen"
-          : "bg-[#f3f0ed] text-charcoal ring-1 ring-[#e0dad3] hover:ring-rust"
+          ? "bg-ink text-surface"
+          : "bg-chip text-ink ring-1 ring-line-soft hover:ring-accent"
       }`}
     >
       {children}
@@ -797,11 +812,11 @@ function Toggle({
       aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`relative h-6 w-11 rounded-full transition ${
-        checked ? "bg-rust" : "bg-[#d8d2cc]"
+        checked ? "bg-accent" : "bg-line"
       }`}
     >
       <span
-        className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition ${
+        className={`absolute top-0.5 h-5 w-5 rounded-full bg-card shadow transition ${
           checked ? "left-[22px]" : "left-0.5"
         }`}
       />
@@ -813,10 +828,12 @@ function ColorRow({
   label,
   value,
   onChange,
+  swatches,
 }: {
   label: string;
   value: string;
   onChange: (v: string) => void;
+  swatches: { label: string; value: string }[];
 }) {
   return (
     <div>
@@ -826,9 +843,9 @@ function ColorRow({
           type="color"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="h-9 w-12 cursor-pointer rounded border border-[#d8d2cc] bg-white"
+          className="h-9 w-12 cursor-pointer rounded border border-line bg-card"
         />
-        {SWATCHES.map((s) => (
+        {swatches.map((s) => (
           <button
             key={s.value}
             aria-label={s.label}
@@ -836,8 +853,8 @@ function ColorRow({
             onClick={() => onChange(s.value)}
             className={`h-7 w-7 rounded-full ring-2 transition ${
               value.toLowerCase() === s.value.toLowerCase()
-                ? "ring-charcoal"
-                : "ring-transparent hover:ring-[#d8d2cc]"
+                ? "ring-ink"
+                : "ring-transparent hover:ring-line"
             }`}
             style={{ background: s.value }}
           />
@@ -894,6 +911,15 @@ function loadImage(src: string): Promise<HTMLImageElement> {
     img.onerror = reject;
     img.src = src;
   });
+}
+
+function isDark(hex: string): boolean {
+  const h = hex.replace("#", "");
+  if (h.length < 6) return false;
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return 0.299 * r + 0.587 * g + 0.114 * b < 140;
 }
 
 function safeSlug(s: string): string {

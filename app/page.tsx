@@ -1,27 +1,30 @@
 import QrGenerator from "@/components/qr-generator";
+import { resolveClientConfig } from "@/lib/client";
 
 export default function Home() {
+  const cfg = resolveClientConfig();
+
   return (
     <main className="min-h-screen">
-      <header className="border-b border-[#d8d2cc] bg-charcoal text-linen">
+      <header className="border-b border-line bg-ink text-surface">
         <div className="mx-auto flex max-w-6xl items-center gap-4 px-6 py-5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/brand/logo-icon-linen.png"
-            alt="Wilson Premier Properties"
+            src={cfg.logos.iconLight}
+            alt={cfg.brandName}
             className="h-9 w-auto"
           />
           <div className="leading-tight">
-            <p className="brand-overline text-taupe">Wilson Premier Properties</p>
-            <h1 className="font-serif text-xl text-linen">QR Studio</h1>
+            <p className="brand-overline text-secondary">{cfg.brandName}</p>
+            <h1 className="font-serif text-xl text-surface">{cfg.studioTitle}</h1>
           </div>
         </div>
       </header>
 
       <QrGenerator />
 
-      <footer className="border-t border-[#d8d2cc] py-6 text-center text-xs text-[#8a847e]">
-        Every code is generated on-brand · Wilson Premier Properties
+      <footer className="border-t border-line py-6 text-center text-xs text-muted">
+        {cfg.footerText}
       </footer>
     </main>
   );
