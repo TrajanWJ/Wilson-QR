@@ -78,9 +78,17 @@ h4 {
   background: var(--color-card);
   border-radius: 0.5rem;
   padding: 0.65rem 0.85rem;
-  font-size: 0.95rem;
+  /* 16px keeps iOS Safari from auto-zooming when a field is focused. */
+  font-size: 1rem;
   color: var(--color-ink);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Larger native tap targets for checkboxes/toggles on touch devices. */
+input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--color-accent);
 }
 
 .field-input:focus {

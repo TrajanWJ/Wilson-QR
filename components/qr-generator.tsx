@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useClientConfig } from "@/lib/client/context";
+import { ColorPicker } from "@/components/color-picker";
 import type { CardBackground } from "@/lib/client/types";
 import {
   ContentMode,
@@ -423,9 +424,9 @@ export default function QrGenerator() {
   const f = cfg.features;
 
   return (
-    <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 lg:grid-cols-[1fr_minmax(360px,440px)]">
+    <div className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:gap-8 sm:px-6 sm:py-10 lg:grid-cols-[1fr_minmax(360px,440px)]">
       {/* ---- Controls ---- */}
-      <section className="space-y-8">
+      <section className="order-2 space-y-7 sm:space-y-8 lg:order-1">
         {initial.ok && (
           <div className="flex items-center justify-between gap-3 rounded-xl bg-chip px-4 py-3 text-sm text-ink ring-1 ring-line-soft">
             <span>
@@ -488,7 +489,7 @@ export default function QrGenerator() {
                   }
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label className="field-label">Password</label>
                   <input
@@ -532,7 +533,7 @@ export default function QrGenerator() {
           )}
 
           {mode === "vcard" && (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label className="field-label">First name</label>
                 <input
@@ -623,45 +624,43 @@ export default function QrGenerator() {
         <div className="space-y-5">
           <p className="brand-overline">Style</p>
 
-          <ColorRow
-            label="Dots"
-            value={dotColor}
-            onChange={setDotColor}
-            swatches={swatches}
-          />
-          <ColorRow
-            label="Corner eyes"
-            value={eyeColor}
-            onChange={setEyeColor}
-            swatches={swatches}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="field-label">Dots</label>
+              <ColorPicker
+                label="Dots"
+                value={dotColor}
+                onChange={setDotColor}
+                swatches={swatches}
+              />
+            </div>
+            <div>
+              <label className="field-label">Corner eyes</label>
+              <ColorPicker
+                label="Corner eyes"
+                value={eyeColor}
+                onChange={setEyeColor}
+                swatches={swatches}
+              />
+            </div>
+          </div>
 
           <div>
             <label className="field-label">Background</label>
-            <div className="flex items-center gap-3">
-              <input
-                type="color"
-                className="h-9 w-12 cursor-pointer rounded border border-line bg-card"
+            <div className="flex flex-wrap items-center gap-3">
+              <ColorPicker
+                label="Background"
                 value={bgColor}
-                disabled={transparentBg}
-                onChange={(e) => setBgColor(e.target.value)}
+                onChange={(c) => {
+                  setTransparentBg(false);
+                  setBgColor(c);
+                }}
+                swatches={Array.from(
+                  new Set([cfg.palette.surface, "#FFFFFF", cfg.palette.ink]),
+                ).map((c) => ({ label: c, value: c }))}
               />
-              {Array.from(
-                new Set([cfg.palette.surface, "#FFFFFF", cfg.palette.ink]),
-              ).map((c) => (
-                <button
-                  key={c}
-                  aria-label={`background ${c}`}
-                  onClick={() => {
-                    setTransparentBg(false);
-                    setBgColor(c);
-                  }}
-                  className="h-7 w-7 rounded-full ring-1 ring-line"
-                  style={{ background: c }}
-                />
-              ))}
               {f.transparentBg && (
-                <label className="ml-1 flex items-center gap-2 text-sm text-ink">
+                <label className="flex items-center gap-2 text-sm text-ink">
                   <input
                     type="checkbox"
                     checked={transparentBg}
@@ -807,7 +806,7 @@ export default function QrGenerator() {
       </section>
 
       {/* ---- Preview ---- */}
-      <aside className="lg:sticky lg:top-8 lg:self-start">
+      <aside className="order-1 lg:sticky lg:top-8 lg:order-2 lg:self-start">
         <div className="rounded-2xl bg-card p-6 ring-1 ring-line-soft">
           <p className="brand-overline mb-4">Preview</p>
 
@@ -942,46 +941,6 @@ function Toggle({
         }`}
       />
     </button>
-  );
-}
-
-function ColorRow({
-  label,
-  value,
-  onChange,
-  swatches,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  swatches: { label: string; value: string }[];
-}) {
-  return (
-    <div>
-      <label className="field-label">{label}</label>
-      <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="color"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-9 w-12 cursor-pointer rounded border border-line bg-card"
-        />
-        {swatches.map((s) => (
-          <button
-            key={s.value}
-            aria-label={s.label}
-            title={s.label}
-            onClick={() => onChange(s.value)}
-            className={`h-7 w-7 rounded-full ring-2 transition ${
-              value.toLowerCase() === s.value.toLowerCase()
-                ? "ring-ink"
-                : "ring-transparent hover:ring-line"
-            }`}
-            style={{ background: s.value }}
-          />
-        ))}
-      </div>
-    </div>
   );
 }
 
