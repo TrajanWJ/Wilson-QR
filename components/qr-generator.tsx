@@ -168,6 +168,30 @@ export default function QrGenerator() {
   // Share-preset UI state
   const [copied, setCopied] = useState(false);
 
+  // When the active brand changes (via the header switcher / ?c=), re-seed the
+  // style, logo, and card controls from the new brand's defaults so the QR
+  // actually adopts that brand. Content the user typed is left untouched. The
+  // ref guard skips the initial mount (which is already seeded above, including
+  // any shared ?p= preset).
+  const lastBrandId = useRef(cfg.id);
+  useEffect(() => {
+    if (lastBrandId.current === cfg.id) return;
+    lastBrandId.current = cfg.id;
+    const nd = cfg.qrDefaults;
+    setDotColor(nd.dotColor);
+    setEyeColor(nd.eyeColor);
+    setBgColor(nd.bgColor);
+    setTransparentBg(false);
+    setDotStyle(nd.dotStyle);
+    setCornerStyle(nd.cornerStyle);
+    setLogoEnabled(nd.logoEnabled);
+    setLogoTint(nd.logoTint);
+    setLogoSize(nd.logoSize);
+    setCardBgId(cfg.cardBackgrounds[0]?.id ?? "linen");
+    setCardCaption(cfg.content.cardCaption);
+    setMode((m) => (cfg.enabledModes.includes(m) ? m : cfg.enabledModes[0] ?? "url"));
+  }, [cfg]);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const cardCanvasRef = useRef<HTMLCanvasElement>(null);
   const instanceRef = useRef<QRInstance | null>(null);
