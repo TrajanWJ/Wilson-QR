@@ -3,13 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { ColorPicker } from "@/components/color-picker";
+import { useClientConfig } from "@/lib/client/context";
 import {
   blankDraft,
   CustomProfileDraft,
   deleteDraft,
+  draftFromConfig,
   FONT_PAIRS,
   imageFileToDataUrl,
   loadDrafts,
+  parseDraft,
+  serializeDraft,
   upsertDraft,
   withGeneratedAssets,
 } from "@/lib/client/custom";
@@ -27,6 +31,8 @@ export function ProfileEditor() {
   const [drafts, setDrafts] = useState<CustomProfileDraft[]>([]);
   const router = useRouter();
   const pathname = usePathname();
+  const activeCfg = useClientConfig();
+  const importRef = useRef<HTMLInputElement>(null);
 
   const refresh = () => setDrafts(loadDrafts());
 
@@ -54,6 +60,41 @@ export function ProfileEditor() {
   const startEdit = (d: CustomProfileDraft) => {
     setDraft({ ...d });
     setView("form");
+  };
+  const duplicateActive = () => {
+    setDraft(draftFromConfig(activeCfg));
+    setView("form");
+  };
+
+  const importFromFile = async (file: File) => {
+    const text = await file.text();
+    const parsed = parseDraft(text);
+    if (!parsed) {
+      alert("That file isn't a valid Trajan-QR profile.");
+      return;
+    }
+    upsertDraft(parsed);
+    refresh();
+    setDraft(parsed);
+    setView("form");
+  };
+
+  const exportCurrent = async () => {
+    if (!draft) return;
+    const json = serializeDraft(withGeneratedAssets(draft));
+    const name = `${(draft.brandName || "profile").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "profile"}.json`;
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+    try {
+      await navigator.clipboard.writeText(json);
+    } catch {
+      /* clipboard may be unavailable */
+    }
   };
 
   const save = (andUse: boolean) => {
@@ -91,6 +132,18 @@ export function ProfileEditor() {
         <span className="hidden sm:inline">Profiles</span>
       </button>
 
+      <input
+        ref={importRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) importFromFile(file);
+          e.target.value = "";
+        }}
+      />
+
       {open && (
         <div
           className="fixed inset-0 z-[100] flex items-end justify-center bg-black/50 p-0 backdrop-blur-sm sm:items-center sm:p-4"
@@ -123,7 +176,14 @@ export function ProfileEditor() {
 
             <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
               {view === "list" ? (
-                <ListView drafts={drafts} onNew={startNew} onEdit={startEdit} onDelete={remove} />
+                <ListView
+                  drafts={drafts}
+                  onNew={startNew}
+                  onEdit={startEdit}
+                  onDelete={remove}
+                  onDuplicate={duplicateActive}
+                  onImport={() => importRef.current?.click()}
+                />
               ) : (
                 draft && <FormView draft={draft} setDraft={setDraft} />
               )}
@@ -137,6 +197,14 @@ export function ProfileEditor() {
                   className="rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:text-ink"
                 >
                   Back
+                </button>
+                <button
+                  type="button"
+                  onClick={exportCurrent}
+                  title="Download this profile as JSON (also copied to clipboard)"
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-muted transition hover:text-ink"
+                >
+                  Export
                 </button>
                 <div className="ml-auto flex gap-2">
                   <button
@@ -172,11 +240,15 @@ function ListView({
   onNew,
   onEdit,
   onDelete,
+  onDuplicate,
+  onImport,
 }: {
   drafts: CustomProfileDraft[];
   onNew: () => void;
   onEdit: (d: CustomProfileDraft) => void;
   onDelete: (id: string) => void;
+  onDuplicate: () => void;
+  onImport: () => void;
 }) {
   return (
     <div className="space-y-3">
@@ -243,6 +315,22 @@ function ListView({
         </svg>
         New profile
       </button>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={onDuplicate}
+          className="flex-1 rounded-xl border border-line-soft py-2.5 text-sm font-medium text-ink transition hover:border-accent"
+        >
+          Duplicate current brand
+        </button>
+        <button
+          type="button"
+          onClick={onImport}
+          className="flex-1 rounded-xl border border-line-soft py-2.5 text-sm font-medium text-ink transition hover:border-accent"
+        >
+          Import JSON
+        </button>
+      </div>
     </div>
   );
 }

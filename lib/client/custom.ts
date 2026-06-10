@@ -107,6 +107,68 @@ export function blankDraft(): CustomProfileDraft {
   };
 }
 
+/* ---------------- import / export / duplicate ---------------- */
+
+const EXPORT_KIND = "trajan-qr-profile";
+
+/** Serialize a draft to a portable JSON string (logos travel as data URLs). */
+export function serializeDraft(draft: CustomProfileDraft): string {
+  return JSON.stringify({ kind: EXPORT_KIND, v: 1, profile: draft }, null, 2);
+}
+
+/** Parse an exported profile, tolerating a bare draft. Returns a fresh-id draft. */
+export function parseDraft(json: string): CustomProfileDraft | null {
+  let obj: unknown;
+  try {
+    obj = JSON.parse(json);
+  } catch {
+    return null;
+  }
+  const raw = (obj as { profile?: unknown })?.profile ?? obj;
+  if (!raw || typeof raw !== "object") return null;
+  const p = raw as Partial<CustomProfileDraft>;
+  if (!p.colors || typeof p.colors !== "object") return null;
+  const base = blankDraft();
+  return {
+    ...base,
+    ...p,
+    id: `custom-${Date.now().toString(36)}`,
+    colors: { ...base.colors, ...p.colors },
+    content: { ...base.content, ...(p.content ?? {}) },
+    assets: { ...(p.assets ?? {}) },
+  };
+}
+
+/** Seed a new draft from an existing (built-in or custom) ClientConfig. */
+export function draftFromConfig(cfg: ClientConfig): CustomProfileDraft {
+  const fontId =
+    Object.entries(FONT_PAIRS).find(
+      ([, p]) => p.serif.family === cfg.fonts.serif.family && p.sans.family === cfg.fonts.sans.family,
+    )?.[0] ?? "classic";
+  return {
+    id: `custom-${Date.now().toString(36)}`,
+    brandName: `${cfg.brandName} copy`,
+    studioTitle: cfg.studioTitle,
+    footerText: cfg.footerText,
+    theme: isDarkColor(cfg.palette.surface) ? "dark" : "light",
+    fontId,
+    colors: {
+      accent: cfg.palette.accent,
+      ink: cfg.palette.ink,
+      surface: cfg.palette.surface,
+      secondary: cfg.palette.secondary,
+    },
+    content: { primaryUrl: cfg.content.primaryUrl, cardCaption: cfg.content.cardCaption },
+    assets: {
+      mark: cfg.logos.iconLight,
+      markUploaded: true,
+      wordmarkLight: cfg.logos.wordmarkOnLight,
+      wordmarkDark: cfg.logos.wordmarkOnDark,
+      wordmarkUploaded: true,
+    },
+  };
+}
+
 /* ---------------- config builder ---------------- */
 
 export function buildClientConfig(draft: CustomProfileDraft): ClientConfig {
