@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo } from "react";
+import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { ClientConfig } from "./types";
 import { getClientConfig } from "./index";
+import { getCustomConfig, CUSTOM_CHANGED_EVENT } from "./custom";
 import { brandVarMap } from "./css";
 import { clientIdFromPreset } from "@/lib/preset/codec";
 
@@ -17,27 +18,42 @@ export function ClientConfigProvider({
   children: React.ReactNode;
 }) {
   const sp = useSearchParams();
+  const activeId = sp.get("c") ?? undefined;
 
-  // Brand selection precedence: ?c= → preset.clientId → server-resolved default.
+  // Custom (localStorage) profiles only exist on the client, so they're resolved
+  // after mount. `tick` re-resolves when the editor saves/deletes a profile.
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const bump = () => setTick((t) => t + 1);
+    window.addEventListener(CUSTOM_CHANGED_EVENT, bump);
+    window.addEventListener("storage", bump);
+    return () => {
+      window.removeEventListener(CUSTOM_CHANGED_EVENT, bump);
+      window.removeEventListener("storage", bump);
+    };
+  }, []);
+
+  // Brand selection precedence: ?c= built-in → ?c= custom → preset.clientId →
+  // server-resolved default.
   const config = useMemo(() => {
-    const byParam = getClientConfig(sp.get("c") ?? undefined);
+    const byParam = getClientConfig(activeId);
     if (byParam) return byParam;
-    const byPreset = getClientConfig(
-      clientIdFromPreset(sp.get("p")) ?? undefined,
-    );
+    const custom = activeId && !getClientConfig(activeId) ? getCustomConfig(activeId) : undefined;
+    if (custom) return custom;
+    const byPreset = getClientConfig(clientIdFromPreset(sp.get("p")) ?? undefined);
     if (byPreset) return byPreset;
     return serverConfig;
-  }, [sp, serverConfig]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeId, sp, serverConfig, tick]);
 
-  // When the active brand differs from the server default (a cross-brand link),
-  // patch the brand CSS variables on the client. Same-brand links no-op (the
-  // server already injected these), so there's no flash for the common case.
+  // Patch the brand CSS variables on the client for the active config. We always
+  // apply (rather than skip when id matches the server default) so switching back
+  // from a custom profile cleanly restores the default's variables.
   useEffect(() => {
-    if (config.id === serverConfig.id) return;
     const root = document.documentElement;
     const vars = brandVarMap(config);
     for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
-  }, [config, serverConfig.id]);
+  }, [config]);
 
   return (
     <ClientConfigContext.Provider value={config}>
