@@ -491,7 +491,7 @@ export default function QrGenerator() {
               <label className="field-label">Destination URL</label>
               <input
                 className="field-input"
-                placeholder={`${cfg.content.primaryUrl}/...`}
+                placeholder={cfg.content.primaryUrl ? `${cfg.content.primaryUrl}/...` : "Paste your URL here, e.g. wilson-premier.com/rentals"}
                 value={urlInput.url}
                 onChange={(e) => setUrlInput({ url: e.target.value })}
               />
@@ -834,31 +834,52 @@ export default function QrGenerator() {
         <div className="rounded-2xl bg-card p-6 ring-1 ring-line-soft">
           <p className="brand-overline mb-4">Preview</p>
 
-          <div
-            className={`flex items-center justify-center overflow-hidden rounded-xl p-4 ${
-              !cardEnabled && transparentBg ? "checkerboard" : "bg-subtle"
-            }`}
-          >
-            {/* core QR (shown when card frame is off) */}
+          {/* QR preview wrapper — shows SAMPLE badge when no real data */}
+          <div className="relative">
             <div
-              ref={containerRef}
-              className={`[&>canvas]:h-auto [&>canvas]:w-full [&>svg]:h-auto [&>svg]:w-full ${
-                cardEnabled ? "hidden" : "block w-full max-w-[320px]"
-              }`}
-            />
-            {/* branded card canvas */}
-            <canvas
-              ref={cardCanvasRef}
-              className={`h-auto w-full max-w-[320px] ${
-                cardEnabled ? "block" : "hidden"
-              }`}
-            />
+              className={`flex items-center justify-center overflow-hidden rounded-xl p-4 ${
+                !cardEnabled && transparentBg ? "checkerboard" : "bg-subtle"
+              } ${!hasData ? "opacity-40 blur-[1px]" : ""}`}
+            >
+              {/* core QR (shown when card frame is off) */}
+              <div
+                ref={containerRef}
+                className={`[&>canvas]:h-auto [&>canvas]:w-full [&>svg]:h-auto [&>svg]:w-full ${
+                  cardEnabled ? "hidden" : "block w-full max-w-[320px]"
+                }`}
+              />
+              {/* branded card canvas */}
+              <canvas
+                ref={cardCanvasRef}
+                className={`h-auto w-full max-w-[320px] ${
+                  cardEnabled ? "block" : "hidden"
+                }`}
+              />
+            </div>
+
+            {/* SAMPLE overlay — disappears the moment the user enters any content */}
+            {!hasData && (
+              <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center rounded-xl gap-2">
+                <span className="rounded-md bg-accent/90 px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-white shadow-lg">
+                  SAMPLE
+                </span>
+                <span className="rounded bg-white/80 px-3 py-1 text-xs font-medium text-ink shadow">
+                  Enter a URL or content below to generate your real QR code
+                </span>
+              </div>
+            )}
           </div>
 
+          {/* Contextual prompt below preview when empty */}
           {!hasData && (
-            <p className="mt-3 text-center text-xs text-[#b04a3a]">
-              Enter content above to generate a code.
-            </p>
+            <div className="mt-3 rounded-lg bg-accent/8 border border-accent/20 px-4 py-3 text-center">
+              <p className="text-sm font-semibold text-accent">
+                👆 Paste your link in the &ldquo;Destination URL&rdquo; field above
+              </p>
+              <p className="mt-0.5 text-xs text-muted">
+                The QR code updates instantly as you type
+              </p>
+            </div>
           )}
 
           <div className="mt-5 grid grid-cols-2 gap-3">

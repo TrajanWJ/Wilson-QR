@@ -4,11 +4,11 @@ import type { ClientConfig } from "./types";
 // Lake VA. Values extracted verbatim from the original hardcoded studio.
 export const wilson: ClientConfig = {
   id: "wilson",
-  domains: ["qr.wilson-premier.com", "trajan-qr.vercel.app", "localhost"],
+  domains: ["qr.wilson-premier.com", "wilson-qr.vercel.app", "localhost"],
   brandName: "Wilson Premier Properties",
-  studioTitle: "QR Studio",
+  studioTitle: "QR Code Generator",
   metaDescription:
-    "Generate on-brand QR codes for Wilson Premier Properties — links, WiFi, contact cards, and more.",
+    "Create branded QR codes for Wilson Premier Properties — paste any link, download instantly.",
   footerText: "Every code is generated on-brand · Wilson Premier Properties",
 
   palette: {
@@ -69,10 +69,10 @@ export const wilson: ClientConfig = {
     { id: "charcoal", label: "Charcoal", value: "#2B2B2B", fg: "#ECE9E7" },
   ],
   content: {
-    primaryUrl: "wilson-premier.com",
+    primaryUrl: "",
     orgName: "Wilson Premier Properties",
     cardCaption: "Scan to explore",
-    filePrefix: "wilson-premier",
+    filePrefix: "wilson-premier-qr",
   },
   features: {
     brandedCard: true,
